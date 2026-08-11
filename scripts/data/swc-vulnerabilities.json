@@ -1,0 +1,98 @@
+[
+  {
+    "swcId": "SWC-107",
+    "category": "Reentrancy",
+    "severity": "critical",
+    "description": "State is updated AFTER an external call, so a malicious callee (e.g. a contract's fallback function) can re-enter the vulnerable function before its own balance is decremented, draining more funds than it is owed.",
+    "vulnerableCode": "function withdraw(uint256 amount) external {\n    require(balances[msg.sender] >= amount);\n    (bool ok, ) = msg.sender.call{value: amount}(\"\");\n    require(ok);\n    balances[msg.sender] -= amount;\n}",
+    "fixedCode": "function withdraw(uint256 amount) external {\n    require(balances[msg.sender] >= amount);\n    balances[msg.sender] -= amount;\n    (bool ok, ) = msg.sender.call{value: amount}(\"\");\n    require(ok);\n}"
+  },
+  {
+    "swcId": "SWC-101",
+    "category": "Integer Overflow and Underflow",
+    "severity": "high",
+    "description": "Arithmetic on unchecked integer types can wrap around silently on Solidity <0.8.0 (or inside an `unchecked` block on later versions), letting an attacker underflow a balance to a huge value or overflow a supply counter.",
+    "vulnerableCode": "// pragma solidity ^0.7.0;\nfunction transfer(address to, uint256 amount) external {\n    balances[msg.sender] -= amount; // underflows if amount > balance\n    balances[to] += amount;\n}",
+    "fixedCode": "// pragma solidity ^0.8.0; (built-in overflow/underflow checks)\nfunction transfer(address to, uint256 amount) external {\n    require(balances[msg.sender] >= amount, \"insufficient balance\");\n    balances[msg.sender] -= amount;\n    balances[to] += amount;\n}"
+  },
+  {
+    "swcId": "SWC-105",
+    "category": "Unprotected Ether Withdrawal",
+    "severity": "critical",
+    "description": "A withdrawal or fund-moving function is missing an access-control check, letting any caller (not just the owner or the rightful balance holder) drain the contract's Ether.",
+    "vulnerableCode": "function withdrawAll() external {\n    payable(msg.sender).transfer(address(this).balance);\n}",
+    "fixedCode": "function withdrawAll() external onlyOwner {\n    payable(msg.sender).transfer(address(this).balance);\n}"
+  },
+  {
+    "swcId": "SWC-104",
+    "category": "Unchecked Call Return Value",
+    "severity": "medium",
+    "description": "Low-level `call`/`send`/`delegatecall` return a boolean instead of reverting on failure. Ignoring that return value lets a failed transfer silently succeed from the caller's point of view, corrupting internal accounting.",
+    "vulnerableCode": "function payout(address to, uint256 amount) external {\n    to.call{value: amount}(\"\"); // return value ignored\n}",
+    "fixedCode": "function payout(address to, uint256 amount) external {\n    (bool ok, ) = to.call{value: amount}(\"\");\n    require(ok, \"payout failed\");\n}"
+  },
+  {
+    "swcId": "SWC-115",
+    "category": "Authorization through tx.origin",
+    "severity": "high",
+    "description": "Using `tx.origin` for authorization instead of `msg.sender` lets a malicious intermediate contract trick a legitimate user into unknowingly authorizing a privileged action via a phishing transaction.",
+    "vulnerableCode": "function withdraw() external {\n    require(tx.origin == owner, \"not owner\");\n    payable(owner).transfer(address(this).balance);\n}",
+    "fixedCode": "function withdraw() external {\n    require(msg.sender == owner, \"not owner\");\n    payable(owner).transfer(address(this).balance);\n}"
+  },
+  {
+    "swcId": "SWC-116",
+    "category": "Block Timestamp Manipulation",
+    "severity": "low",
+    "description": "Relying on `block.timestamp` for critical logic (randomness, deadlines with tight tolerances) is risky because miners/validators can influence the timestamp within a small window.",
+    "vulnerableCode": "function draw() external {\n    require(block.timestamp % 2 == 0, \"try again\"); // miner-influenceable \"randomness\"\n    payable(msg.sender).transfer(prize);\n}",
+    "fixedCode": "// Use a verifiable randomness source (e.g. Chainlink VRF) instead of block.timestamp/blockhash.\nfunction requestRandomness() external {\n    vrfCoordinator.requestRandomWords(keyHash, subId, minConfirmations, callbackGasLimit, numWords);\n}"
+  },
+  {
+    "swcId": "SWC-106",
+    "category": "Unprotected SELFDESTRUCT",
+    "severity": "critical",
+    "description": "A `selfdestruct` reachable by any caller lets an attacker permanently destroy the contract and force-send its balance, bricking the protocol for every other user.",
+    "vulnerableCode": "function kill() external {\n    selfdestruct(payable(msg.sender));\n}",
+    "fixedCode": "function kill() external onlyOwner {\n    selfdestruct(payable(owner));\n}"
+  },
+  {
+    "swcId": "SWC-112",
+    "category": "Delegatecall to Untrusted Callee",
+    "severity": "critical",
+    "description": "`delegatecall` executes the target's code in the caller's storage context. If the target address is attacker-controlled or unvalidated, the attacker's code can overwrite the caller's storage (including owner/admin slots).",
+    "vulnerableCode": "function execute(address target, bytes calldata data) external {\n    (bool ok, ) = target.delegatecall(data); // target is caller-supplied\n    require(ok);\n}",
+    "fixedCode": "address public immutable trustedImplementation;\n\nfunction execute(bytes calldata data) external {\n    (bool ok, ) = trustedImplementation.delegatecall(data); // fixed, audited target only\n    require(ok);\n}"
+  },
+  {
+    "swcId": "SWC-103",
+    "category": "Floating Pragma",
+    "severity": "informational",
+    "description": "A caret-prefixed pragma (`^0.8.0`) allows the contract to be compiled with any later 0.8.x compiler, which can introduce untested behavior changes between the version it was audited against and the version it's actually deployed with.",
+    "vulnerableCode": "pragma solidity ^0.8.0;",
+    "fixedCode": "pragma solidity 0.8.24; // pinned to the exact audited compiler version"
+  },
+  {
+    "swcId": "SWC-113",
+    "category": "DoS with Failed Call (unbounded external call in a loop)",
+    "severity": "medium",
+    "description": "Iterating over a dynamic array and making an external call (e.g. paying out) to each address lets a single malicious/broken recipient revert the whole loop, permanently blocking payouts to everyone after it.",
+    "vulnerableCode": "function payoutAll(address[] calldata recipients) external {\n    for (uint i = 0; i < recipients.length; i++) {\n        payable(recipients[i]).transfer(shares[recipients[i]]); // one revert blocks all\n    }\n}",
+    "fixedCode": "// Pull-payment pattern: each recipient withdraws their own share individually.\nfunction withdrawShare() external {\n    uint256 amount = shares[msg.sender];\n    shares[msg.sender] = 0;\n    payable(msg.sender).transfer(amount);\n}"
+  },
+  {
+    "swcId": "SWC-100",
+    "category": "Function Default Visibility",
+    "severity": "medium",
+    "description": "Before Solidity 0.5.0, functions defaulted to `public` when no visibility was specified, so a function meant to be internal-only was callable by anyone. Modern Solidity requires explicit visibility, but legacy or copy-pasted code can still slip through review with an overly permissive visibility.",
+    "vulnerableCode": "function setOwner(address newOwner) public { // should be internal/onlyOwner-gated\n    owner = newOwner;\n}",
+    "fixedCode": "function setOwner(address newOwner) external onlyOwner {\n    owner = newOwner;\n}"
+  },
+  {
+    "swcId": "SWC-114",
+    "category": "Transaction Order Dependence (Front-Running)",
+    "severity": "medium",
+    "description": "An action whose profitability depends on being executed before another pending transaction (e.g. accepting the first valid bid, or a price-sensitive swap) can be front-run by an attacker who observes the mempool and submits a competing transaction with higher gas.",
+    "vulnerableCode": "function claimBounty(bytes32 preimage) external {\n    require(keccak256(abi.encodePacked(preimage)) == targetHash);\n    payable(msg.sender).transfer(bounty); // visible preimage can be front-run from the mempool\n}",
+    "fixedCode": "// Commit-reveal: submit hash(preimage + salt) first, reveal preimage in a later tx\n// once the commit is mined, so the mempool never exposes a directly claimable secret.\nfunction commit(bytes32 commitHash) external { commits[msg.sender] = commitHash; }\nfunction reveal(bytes32 preimage, bytes32 salt) external {\n    require(keccak256(abi.encodePacked(preimage, salt)) == commits[msg.sender]);\n    require(keccak256(abi.encodePacked(preimage)) == targetHash);\n    payable(msg.sender).transfer(bounty);\n}"
+  }
+]
