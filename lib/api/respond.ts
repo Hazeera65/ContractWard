@@ -59,6 +59,13 @@ export function classifyError(err: unknown): { code: ApiErrorCode; message: stri
   if (/is not (set|configured)/i.test(message)) {
     return { code: "provider_unconfigured", message };
   }
+  if (/quota exceeded|rate limit|too many requests/i.test(message)) {
+    return {
+      code: "rate_limited",
+      message:
+        "The configured AI provider is out of quota or rate-limited. Check its quota, billing, or API key and try again.",
+    };
+  }
   if (/abort|timed? ?out/i.test(message)) {
     return { code: "timeout", message: "The analysis timed out. Try a smaller contract." };
   }

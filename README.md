@@ -6,7 +6,6 @@ generation over a knowledge base of known vulnerabilities, and LLM reasoning
 into one hybrid audit pipeline — built to be benchmarked against each
 technique alone, not just trusted.
 
-[![CI](https://github.com/poornaganeshd/Smartscribe/actions/workflows/ci.yml/badge.svg)](https://github.com/poornaganeshd/Smartscribe/actions/workflows/ci.yml)
 
 ## Why hybrid
 

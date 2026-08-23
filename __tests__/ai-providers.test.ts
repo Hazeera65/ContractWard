@@ -125,6 +125,13 @@ describe("provider registry", () => {
     expect(describeProviders().find((p) => p.id === "gemini")!.chatModel).toBe("gemini-1.5-pro");
   });
 
+  it("uses a current Gemini model by default", () => {
+    process.env.GEMINI_API_KEY = "k";
+    expect(describeProviders().find((p) => p.id === "gemini")!.chatModel).toBe(
+      "gemini-flash-latest"
+    );
+  });
+
   it("exposes a custom OpenAI-compatible endpoint without code changes", () => {
     process.env.CUSTOM_AI_API_KEY = "k";
     process.env.CUSTOM_AI_BASE_URL = "https://openrouter.ai/api/v1";

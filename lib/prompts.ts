@@ -32,6 +32,9 @@ Hard rules:
   the response. It's correct and expected for "overallRisk" to be "low" or "informational".
 - Every finding must be reproducible: another engineer reading only your "evidence" field should
   be able to locate the exact code you're describing.
+- For gasOptimizations, identify applicable optimization opportunities without inventing exact
+  savings numbers. Only provide estimatedSavings when the evidence strongly supports it; otherwise
+  set estimatedSavings to null and use confidence/evidence labels to show how strong the tip is.
 - Respond with ONLY a single JSON object matching the schema below. No prose, no markdown fences.
 
 Schema:
@@ -57,7 +60,9 @@ Schema:
       "title": string,
       "line": number | null,
       "explanation": string,
-      "estimatedSavings": string | null
+      "estimatedSavings": string | null,
+      "confidence": "low" | "medium" | "high",
+      "evidence": "heuristic" | "compiler" | "benchmark"
     }
   ]
 }`;

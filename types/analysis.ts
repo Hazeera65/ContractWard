@@ -17,7 +17,9 @@ export interface GasOptimizationTip {
   title: string;
   line?: number;
   explanation: string;
-  estimatedSavings?: string;
+  estimatedSavings?: string | null;
+  confidence: "low" | "medium" | "high";
+  evidence: "heuristic" | "compiler" | "benchmark";
 }
 
 export interface SolhintIssue {

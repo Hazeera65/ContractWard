@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { hybridAnalyze } from "@/lib/engines";
 import { fetchVerifiedContract } from "@/lib/etherscan";
+import { saveAnalysisReport } from "@/lib/supabase";
 import {
   analyzeRequestSchema,
   formatZodError,
@@ -79,6 +80,12 @@ export async function POST(req: NextRequest) {
     // hybridAnalyze degrades to deterministic-only rather than throwing when
     // no AI provider is configured, so a 5xx here means something genuinely broke.
     const result = await hybridAnalyze(sourceCode);
+
+    saveAnalysisReport(sourceCode, result).catch((err) => {
+      // Saving scan history should never block the actual analysis response.
+      console.warn("[api/analyze] failed to persist scan report:", err);
+    });
+
     return NextResponse.json(result, { headers });
   } catch (err) {
     console.error("[api/analyze] unexpected failure:", err);

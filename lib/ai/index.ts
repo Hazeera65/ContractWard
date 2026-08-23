@@ -70,6 +70,7 @@ export async function generateReasoning(
   return generateWithFallback(systemInstruction, [{ role: "user", content: prompt }], {
     json: true,
     temperature: 0.2,
+    maxTokens: 8192,
     ...options,
   });
 }

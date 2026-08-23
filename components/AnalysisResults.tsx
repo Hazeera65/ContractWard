@@ -70,9 +70,21 @@ export function AnalysisResults({ result }: { result: AnalysisResult }) {
                   <span className="font-mono text-xs text-slate-500">line {tip.line}</span>
                 )}
               </div>
+              <div className="mb-2 flex flex-wrap gap-2 text-xs text-slate-500">
+                <span className="rounded border border-border px-2 py-0.5 capitalize">
+                  {tip.confidence} confidence
+                </span>
+                <span className="rounded border border-border px-2 py-0.5 capitalize">
+                  {tip.evidence}
+                </span>
+              </div>
               <p className="text-sm text-slate-400">{tip.explanation}</p>
-              {tip.estimatedSavings && (
-                <p className="mt-1 text-xs text-ok">Est. savings: {tip.estimatedSavings}</p>
+              {tip.estimatedSavings ? (
+                <p className="mt-1 text-xs text-ok">Measured/estimated savings: {tip.estimatedSavings}</p>
+              ) : (
+                <p className="mt-1 text-xs text-slate-500">
+                  Savings not measured yet; treat this as an applicable optimization candidate.
+                </p>
               )}
             </div>
           ))}

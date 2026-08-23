@@ -50,7 +50,18 @@ function sanitizeGasTips(raw: unknown): GasOptimizationTip[] {
       title: t.title,
       line: typeof t.line === "number" && Number.isFinite(t.line) ? t.line : undefined,
       explanation: typeof t.explanation === "string" ? t.explanation : "",
-      estimatedSavings: typeof t.estimatedSavings === "string" ? t.estimatedSavings : undefined,
+      estimatedSavings:
+        typeof t.estimatedSavings === "string" || t.estimatedSavings === null
+          ? t.estimatedSavings
+          : null,
+      confidence:
+        t.confidence === "high" || t.confidence === "medium" || t.confidence === "low"
+          ? t.confidence
+          : "low",
+      evidence:
+        t.evidence === "heuristic" || t.evidence === "compiler" || t.evidence === "benchmark"
+          ? t.evidence
+          : "heuristic",
     }));
 }
 

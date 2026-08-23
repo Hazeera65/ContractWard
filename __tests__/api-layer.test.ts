@@ -155,6 +155,10 @@ describe("classifyError", () => {
     expect(classifyError(new Error("The operation was aborted")).code).toBe("timeout");
   });
 
+  it("maps provider quota exhaustion to rate_limited", () => {
+    expect(classifyError(new Error("HTTP 429: quota exceeded")).code).toBe("rate_limited");
+  });
+
   it("maps unverified-contract errors to upstream_failed", () => {
     expect(classifyError(new Error("Contract is not verified on this block explorer")).code).toBe(
       "upstream_failed"

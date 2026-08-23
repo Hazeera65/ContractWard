@@ -15,6 +15,11 @@ describe("extractJSON", () => {
     expect(extractJSON('   \n {"a": 4}  \n ')).toEqual({ a: 4 });
   });
 
+  it("extracts JSON embedded inside model prose", () => {
+    const response = 'Sure. Here is the JSON: {"a":5, "b": {"c": 6}} Thanks.';
+    expect(extractJSON(response)).toEqual({ a: 5, b: { c: 6 } });
+  });
+
   describe("truncation repair", () => {
     it("repairs an array truncated mid-element", () => {
       const truncated = '[{"a":1},{"a":2},{"a":3';

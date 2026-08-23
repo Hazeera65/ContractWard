@@ -5,6 +5,7 @@ import {
   hasChatProvider,
   providerSummary,
 } from "@/lib/ai";
+import { isSupabaseConfigured } from "@/lib/supabase";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,9 +25,7 @@ export async function GET() {
   const embedding = activeEmbeddingProvider();
   const aiReady = hasChatProvider();
 
-  const supabaseConfigured = Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
-  );
+  const supabaseConfigured = isSupabaseConfigured();
 
   return NextResponse.json(
     {

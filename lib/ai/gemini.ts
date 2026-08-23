@@ -20,7 +20,7 @@ export class GeminiProvider implements ChatCapableProvider, EmbeddingCapableProv
   readonly label = "Google Gemini";
 
   get chatModel(): string {
-    return process.env.GEMINI_MODEL?.trim() || "gemini-2.0-flash";
+    return process.env.GEMINI_MODEL?.trim() || "gemini-flash-latest";
   }
 
   get embeddingModel(): string {
@@ -52,7 +52,20 @@ export class GeminiProvider implements ChatCapableProvider, EmbeddingCapableProv
     const generationConfig: Record<string, unknown> = {
       temperature: options.temperature ?? 0.2,
     };
-    if (options.json) generationConfig.responseMimeType = "application/json";
+    if (options.json) {
+      generationConfig.responseMimeType = "application/json";
+      generationConfig.responseJsonSchema = {
+        type: "object",
+        properties: {
+          contractName: { type: ["string", "null"] },
+          overallRisk: { type: "string" },
+          summary: { type: "string" },
+          findings: { type: "array", items: { type: "object" } },
+          gasOptimizations: { type: "array", items: { type: "object" } },
+        },
+        required: ["contractName", "overallRisk", "summary", "findings", "gasOptimizations"],
+      };
+    }
     if (options.maxTokens) generationConfig.maxOutputTokens = options.maxTokens;
 
     const data = await postJSON<any>(

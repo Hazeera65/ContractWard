@@ -34,6 +34,29 @@ create table if not exists contract_vulnerabilities (
   created_at timestamptz not null default now()
 );
 
+-- Stores real analysis runs and the vulnerabilities found in each run.
+-- This is separate from the RAG knowledge base above: the knowledge base is
+-- seeded with known examples, while this table records actual scans produced
+-- by the app for later review.
+create table if not exists contract_scan_reports (
+  id uuid primary key default gen_random_uuid(),
+  source_hash text not null,
+  contract_name text,
+  source_length integer not null,
+  overall_risk text not null,
+  engine text not null,
+  providers_used text[] not null default '{}'::text[],
+  finding_count integer not null default 0,
+  analysis jsonb not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists contract_scan_reports_source_hash_idx
+  on contract_scan_reports (source_hash);
+
+create index if not exists contract_scan_reports_created_at_idx
+  on contract_scan_reports (created_at desc);
+
 -- Approximate nearest-neighbor index for cosine similarity search.
 -- ivfflat needs `analyze` after bulk inserts to build good lists; requires
 -- at least a few hundred rows before the planner will actually use it.

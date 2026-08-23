@@ -15,12 +15,57 @@ export function extractJSON<T = any>(raw: string): T {
     // fall through to repair
   }
 
+  const embedded = extractCompleteJSON(text);
+  if (embedded !== null) return embedded as T;
+
   const repaired = repairTruncatedJSON(text);
   if (repaired) {
     return JSON.parse(repaired);
   }
 
   throw new Error("Model response was not valid JSON and could not be repaired.");
+}
+
+function extractCompleteJSON(text: string): unknown | null {
+  const start = findFirstJsonStart(text);
+  if (start === -1) return null;
+
+  const slice = text.slice(start);
+  const stack: string[] = [];
+  let inString = false;
+  let escape = false;
+
+  for (let i = 0; i < slice.length; i++) {
+    const ch = slice[i];
+    if (escape) {
+      escape = false;
+      continue;
+    }
+    if (ch === "\\") {
+      escape = true;
+      continue;
+    }
+    if (ch === '"') {
+      inString = !inString;
+      continue;
+    }
+    if (inString) continue;
+
+    if (ch === "{" || ch === "[") {
+      stack.push(ch === "{" ? "}" : "]");
+    } else if (ch === "}" || ch === "]") {
+      if (stack.pop() !== ch) return null;
+      if (stack.length === 0) {
+        try {
+          return JSON.parse(slice.slice(0, i + 1));
+        } catch {
+          return null;
+        }
+      }
+    }
+  }
+
+  return null;
 }
 
 /**
@@ -36,17 +81,18 @@ export function extractJSON<T = any>(raw: string): T {
  * fully-formed element and drops only the trailing partial one.
  */
 function repairTruncatedJSON(text: string): string | null {
-  const first = text[0];
-  if (first !== "{" && first !== "[") return null;
+  const start = findFirstJsonStart(text);
+  if (start === -1) return null;
 
+  const slice = text.slice(start);
   const stack: string[] = [];
   let inString = false;
   let escape = false;
   let lastSafeCut = -1;
   let lastSafeStack: string[] | null = null;
 
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
+  for (let i = 0; i < slice.length; i++) {
+    const ch = slice[i];
     if (escape) {
       escape = false;
       continue;
@@ -75,5 +121,30 @@ function repairTruncatedJSON(text: string): string | null {
   if (lastSafeCut === -1 || !lastSafeStack) return null;
 
   const closing = [...lastSafeStack].reverse().join("");
-  return text.slice(0, lastSafeCut) + closing;
+  return slice.slice(0, lastSafeCut) + closing;
+}
+
+function findFirstJsonStart(text: string): number {
+  let inString = false;
+  let escape = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (escape) {
+      escape = false;
+      continue;
+    }
+    if (ch === "\\") {
+      escape = true;
+      continue;
+    }
+    if (ch === '"') {
+      inString = !inString;
+      continue;
+    }
+    if (inString) continue;
+    if (ch === "{" || ch === "[") return i;
+  }
+
+  return -1;
 }
